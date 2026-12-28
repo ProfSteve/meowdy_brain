@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Meowdy Brain</title>
+  <style>
+    body { font-family: sans-serif; background: #fdf6e3; padding: 2em; }
+    h1 { color: #333; }
+    .tag-tree { margin-top: 2em; }
+  </style>
+</head>
+<body>
+  <h1>Welcome to Meowdy Brain 🧠</h1>
+  <p>Your plaza-mapped dashboard for life, creativity, and civic delight.</p>
+
+  <div class="tag-tree">
+    <h2>Tag Tree (Coming Soon)</h2>
+    <p>Explore your concepts and push tags into your current context.</p>
+  </div>
+
+  <div class="note-entry">
+    <h2>Add a Note</h2>
+    <form method="POST" action="/add-note">
+      <textarea name="note" rows="4" cols="50" placeholder="What's on your mind?"></textarea><br>
+      <input type="submit" value="Add Note">
+    </form>
+  </div>
+</body>
+</html>
