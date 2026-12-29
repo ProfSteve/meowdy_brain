@@ -8,3 +8,7 @@ __pycache__/
 *.log
 .DS_Store
 site/
+vendor/
+.firebaserc
+.pytest_cache/
+data/

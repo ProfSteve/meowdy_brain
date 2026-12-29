@@ -1,10 +1,13 @@
-from flask import Flask, render_template
+"""WSGI / CLI entrypoint for Meowdy Brain Phase 1."""
 
-app = Flask(__name__)
+from __future__ import annotations
 
-@app.route('/')
-def index():
-    return render_template('index.html')
+import os
 
-if __name__ == '__main__':
-    app.run(debug=True)
+from meowdy_brain import create_app
+
+app = create_app()
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "8080"))
+    app.run(host="0.0.0.0", port=port, debug=os.environ.get("FLASK_DEBUG") == "1")
