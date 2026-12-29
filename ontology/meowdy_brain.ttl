@@ -1,0 +1,351 @@
+@prefix mb:   <https://meowdy.org/ontology/brain#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix time: <http://www.w3.org/2006/time#> .
+@prefix geo:  <http://www.opengis.net/ont/geosparql#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+
+<https://meowdy.org/ontology/brain>
+    a owl:Ontology ;
+    owl:versionIRI <https://meowdy.org/ontology/brain/1.0.0> ;
+    owl:versionInfo "1.0.0" ;
+    rdfs:label "Meowdy Brain Unified Personal Information Management Ontology"@en ;
+    rdfs:comment "Unifies freeform notes, typed hierarchical tags, moods, Task Information Management (TIM), Location Information Management (LIM), State Information Management (SIM), and role-based Social/Location Privacy."@en .
+
+# ==============================================================================
+# Core Classes: Knowledge & Context (kb)
+# ==============================================================================
+
+mb:Item a owl:Class ;
+    rdfs:label "Item"@en ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:comment "Abstract super-concept uniting Notes, Tasks, and Events for progressive structuring."@en .
+
+mb:Note a owl:Class ;
+    rdfs:label "Note"@en ;
+    rdfs:subClassOf mb:Item ;
+    rdfs:comment "Freeform capture, reflection, or reference entry."@en .
+
+mb:Task a owl:Class ;
+    rdfs:label "Task"@en ;
+    rdfs:subClassOf mb:Item ;
+    rdfs:comment "Actionable unscheduled or flexibly windowed item."@en .
+
+mb:Event a owl:Class ;
+    rdfs:label "Event"@en ;
+    rdfs:subClassOf mb:Item , time:ProperInterval ;
+    rdfs:comment "Time-anchored appointment defining schedule anchors and corridors."@en .
+
+mb:Tag a owl:Class ;
+    rdfs:label "Tag"@en ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:comment "Typed, hierarchical label forming the Tag Tree."@en .
+
+mb:ContextStack a owl:Class ;
+    rdfs:label "Context Stack"@en ;
+    rdfs:comment "Transient set of active tags evaluated via strict AND intersection."@en .
+
+# ==============================================================================
+# Core Classes: Task Information Management (tim)
+# ==============================================================================
+
+mb:Plan a owl:Class ;
+    rdfs:label "Plan"@en ;
+    rdfs:comment "Activity-level long-horizon goal container evaluated via completion-rate thresholds."@en .
+
+mb:WorkflowTemplate a owl:Class ;
+    rdfs:label "Workflow Template"@en ;
+    rdfs:comment "Reusable, place-agnostic blueprint encoding recurring task structures."@en .
+
+mb:WorkflowTemplateStep a owl:Class ;
+    rdfs:label "Workflow Template Step"@en ;
+    rdfs:comment "Abstract step within a WorkflowTemplate referencing a TaskClass."@en .
+
+mb:WorkflowInstance a owl:Class ;
+    rdfs:label "Workflow Instance"@en ;
+    rdfs:comment "Concrete short-horizon sequence of Tasks and Events under a Plan."@en .
+
+mb:TaskDependency a owl:Class ;
+    rdfs:label "Task Dependency"@en ;
+    rdfs:comment "Reified DAG edge capturing finish_to_start, start_to_start, or soft_prefers ordering."@en .
+
+mb:TimeConstraint a owl:Class ;
+    rdfs:label "Time Constraint"@en ;
+    rdfs:subClassOf time:TemporalEntity ;
+    rdfs:comment "Scheduled start/end, flexible execution window, deadline, and duration estimates."@en .
+
+mb:PlanHealthMetric a owl:Class ;
+    rdfs:label "Plan Health Metric"@en ;
+    rdfs:comment "Rolling completion-rate evaluation supporting Activity-level revision or abandonment."@en .
+
+# ==============================================================================
+# Core Classes: Location Information Management (lim)
+# ==============================================================================
+
+mb:TaskClass a owl:Class ;
+    rdfs:label "Task Class"@en ;
+    rdfs:comment "Functional activity archetype translating Items to LocationRoles."@en .
+
+mb:LocationRole a owl:Class ;
+    rdfs:label "Location Role"@en ;
+    rdfs:comment "Capability abstraction describing what a place enables (e.g., quiet_study, grocery)."@en .
+
+mb:Place a owl:Class ;
+    rdfs:label "Public Place"@en ;
+    rdfs:subClassOf geo:Feature ;
+    rdfs:comment "Strictly public or civic physical location aligned with 300m grid cells and Plus Codes."@en .
+
+mb:PlaceRoleBinding a owl:Class ;
+    rdfs:label "Place-Role Binding"@en ;
+    rdfs:comment "Weighted association linking a public Place to a LocationRole."@en .
+
+mb:UserPlaceRole a owl:Class ;
+    rdfs:label "User Place Role"@en ;
+    owl:disjointWith mb:Place ;
+    rdfs:comment "Privacy-isolated binding of a LocationRole to a personal anchor (e.g., home, work)."@en .
+
+mb:Corridor a owl:Class ;
+    rdfs:label "Corridor"@en ;
+    rdfs:comment "Time-bounded travel path between anchors represented by coarse grid cells."@en .
+
+mb:MobilitySignal a owl:Class ;
+    rdfs:label "Mobility Signal"@en ;
+    rdfs:comment "Cached read-only snapshot from meowdy_catalog (GTFS/GBFS/weather) or meowdy_place."@en .
+
+# ==============================================================================
+# Core Classes: State Information Management (sim)
+# ==============================================================================
+
+mb:MoodEntry a owl:Class ;
+    rdfs:label "Mood Entry"@en ;
+    rdfs:comment "Cognitive/emotional state observation (mood, intensity, energy, focus)."@en .
+
+mb:StateSnapshot a owl:Class ;
+    rdfs:label "State Snapshot"@en ;
+    rdfs:comment "Runtime user context combining coarse location, corridor, time budget, mood, and active tags."@en .
+
+mb:EligibilityEvaluation a owl:Class ;
+    rdfs:label "Eligibility Evaluation"@en ;
+    rdfs:comment "Derived matching score combining TIM readiness, LIM role/corridor fit, and SIM mood/energy fit."@en .
+
+# ==============================================================================
+# Core Classes: Social Trust & Privacy (priv)
+# ==============================================================================
+
+mb:Contact a owl:Class ;
+    rdfs:label "Contact"@en ;
+    rdfs:subClassOf foaf:Person ;
+    rdfs:comment "External person modeled with relationship symmetry, tie duration, and prior knowledge."@en .
+
+mb:Circle a owl:Class ;
+    rdfs:label "Circle"@en ;
+    rdfs:subClassOf foaf:Group ;
+    rdfs:comment "Multi-membership audience set bounding trust tiers and disclosure granularity caps."@en .
+
+mb:DisclosurePolicy a owl:Class ;
+    rdfs:label "Disclosure Policy"@en ;
+    rdfs:comment "Rule capping spatial granularity, TTL, activity projection, and reshare permissions."@en .
+
+mb:DisclosureEvent a owl:Class ;
+    rdfs:label "Disclosure Event"@en ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:comment "Auditable record of an outbound share to a Circle or civic plaza channel."@en .
+
+# ==============================================================================
+# Enumeration Classes
+# ==============================================================================
+
+mb:TagFacet a owl:Class ;
+    rdfs:label "Tag Facet"@en ;
+    owl:oneOf ( mb:facetTopic mb:facetLocationRole mb:facetTaskClass mb:facetMood mb:facetWorkflow mb:facetPrivacyScope mb:facetCivic ) .
+
+mb:facetTopic a mb:TagFacet .
+mb:facetLocationRole a mb:TagFacet .
+mb:facetTaskClass a mb:TagFacet .
+mb:facetMood a mb:TagFacet .
+mb:facetWorkflow a mb:TagFacet .
+mb:facetPrivacyScope a mb:TagFacet .
+mb:facetCivic a mb:TagFacet .
+
+mb:PlanningHorizon a owl:Class ;
+    rdfs:label "Planning Horizon"@en ;
+    owl:oneOf ( mb:ActivityHorizon mb:ActionHorizon mb:OperationalHorizon ) .
+
+mb:ActivityHorizon a mb:PlanningHorizon ; rdfs:label "Activity"@en .
+mb:ActionHorizon a mb:PlanningHorizon ; rdfs:label "Action"@en .
+mb:OperationalHorizon a mb:PlanningHorizon ; rdfs:label "Operational"@en .
+
+mb:PrivacyDomain a owl:Class ;
+    rdfs:label "Privacy Domain"@en ;
+    owl:oneOf ( mb:PhysicalPrivacy mb:LocationPrivacy mb:InformationalPrivacy mb:OrganizationalPrivacy ) .
+
+mb:PhysicalPrivacy a mb:PrivacyDomain .
+mb:LocationPrivacy a mb:PrivacyDomain .
+mb:InformationalPrivacy a mb:PrivacyDomain .
+mb:OrganizationalPrivacy a mb:PrivacyDomain .
+
+mb:LocationSensitivity a owl:Class ;
+    rdfs:label "Location Sensitivity Tier"@en ;
+    owl:oneOf ( mb:HomePrivatePermanent mb:WorkSemiPublicSemiPermanent mb:SocialPublicTemporary mb:CurrentEphemeral ) .
+
+mb:HomePrivatePermanent a mb:LocationSensitivity .
+mb:WorkSemiPublicSemiPermanent a mb:LocationSensitivity .
+mb:SocialPublicTemporary a mb:LocationSensitivity .
+mb:CurrentEphemeral a mb:LocationSensitivity .
+
+mb:SpatialGranularity a owl:Class ;
+    rdfs:label "Spatial Granularity Level"@en ;
+    owl:oneOf ( mb:GranularityNone mb:GranularityLocationRole mb:GranularityCorridor mb:GranularityGridCell300m mb:GranularityExactCoord ) .
+
+mb:GranularityNone a mb:SpatialGranularity ; mb:granularityRank 0 .
+mb:GranularityLocationRole a mb:SpatialGranularity ; mb:granularityRank 1 .
+mb:GranularityCorridor a mb:SpatialGranularity ; mb:granularityRank 2 .
+mb:GranularityGridCell300m a mb:SpatialGranularity ; mb:granularityRank 3 .
+mb:GranularityExactCoord a mb:SpatialGranularity ; mb:granularityRank 4 .
+
+# ==============================================================================
+# Object Properties
+# ==============================================================================
+
+mb:hasTag a owl:ObjectProperty ;
+    rdfs:domain mb:Item ;
+    rdfs:range mb:Tag ;
+    owl:inverseOf mb:tagsItem .
+
+mb:tagsItem a owl:ObjectProperty ;
+    rdfs:domain mb:Tag ;
+    rdfs:range mb:Item .
+
+mb:broaderTag a owl:ObjectProperty ;
+    rdfs:subPropertyOf skos:broader ;
+    rdfs:domain mb:Tag ;
+    rdfs:range mb:Tag .
+
+mb:hasWorkflow a owl:ObjectProperty ;
+    rdfs:domain mb:Plan ;
+    rdfs:range mb:WorkflowInstance ;
+    owl:inverseOf mb:belongsToPlan .
+
+mb:belongsToPlan a owl:ObjectProperty ;
+    rdfs:domain mb:WorkflowInstance ;
+    rdfs:range mb:Plan .
+
+mb:instantiatedFrom a owl:ObjectProperty ;
+    rdfs:domain mb:WorkflowInstance ;
+    rdfs:range mb:WorkflowTemplate .
+
+mb:containsItem a owl:ObjectProperty ;
+    rdfs:domain mb:WorkflowInstance ;
+    rdfs:range mb:Item ;
+    owl:inverseOf mb:partOfWorkflow .
+
+mb:partOfWorkflow a owl:ObjectProperty ;
+    rdfs:domain mb:Item ;
+    rdfs:range mb:WorkflowInstance .
+
+mb:hasTerminalItem a owl:ObjectProperty ;
+    rdfs:domain mb:WorkflowInstance ;
+    rdfs:range mb:Item .
+
+mb:dependsOn a owl:ObjectProperty ;
+    rdfs:domain mb:Item ;
+    rdfs:range mb:Item ;
+    owl:inverseOf mb:enablesItem ;
+    rdfs:comment "Irreflexive, acyclic dependency relation linking an Item to a prior Item."@en .
+
+mb:enablesItem a owl:ObjectProperty ;
+    rdfs:domain mb:Item ;
+    rdfs:range mb:Item .
+
+mb:hasTaskClass a owl:ObjectProperty ;
+    rdfs:domain mb:Item ;
+    rdfs:range mb:TaskClass .
+
+mb:requiresRole a owl:ObjectProperty ;
+    rdfs:domain mb:TaskClass ;
+    rdfs:range mb:LocationRole .
+
+mb:fulfilledByPlace a owl:ObjectProperty ;
+    rdfs:domain mb:LocationRole ;
+    rdfs:range mb:Place ;
+    owl:inverseOf mb:servesRole .
+
+mb:servesRole a owl:ObjectProperty ;
+    rdfs:domain mb:Place ;
+    rdfs:range mb:LocationRole .
+
+mb:fulfilledByUserPlace a owl:ObjectProperty ;
+    rdfs:domain mb:LocationRole ;
+    rdfs:range mb:UserPlaceRole .
+
+mb:referencesSharedBuilding a owl:ObjectProperty ;
+    rdfs:domain mb:UserPlaceRole ;
+    rdfs:range mb:Place .
+
+mb:currentRole a owl:ObjectProperty ;
+    rdfs:domain mb:StateSnapshot ;
+    rdfs:range mb:LocationRole .
+
+mb:activeCorridor a owl:ObjectProperty ;
+    rdfs:domain mb:StateSnapshot ;
+    rdfs:range mb:Corridor .
+
+mb:hasMood a owl:ObjectProperty ;
+    rdfs:domain mb:StateSnapshot ;
+    rdfs:range mb:MoodEntry .
+
+mb:memberOfCircle a owl:ObjectProperty ;
+    rdfs:domain mb:Contact ;
+    rdfs:range mb:Circle ;
+    owl:inverseOf mb:hasMember .
+
+mb:hasMember a owl:ObjectProperty ;
+    rdfs:domain mb:Circle ;
+    rdfs:range mb:Contact .
+
+mb:governsCircle a owl:ObjectProperty ;
+    rdfs:domain mb:DisclosurePolicy ;
+    rdfs:range mb:Circle .
+
+mb:hasMaxGranularity a owl:ObjectProperty ;
+    rdfs:domain mb:DisclosurePolicy ;
+    rdfs:range mb:SpatialGranularity .
+
+mb:disclosesItem a owl:ObjectProperty ;
+    rdfs:domain mb:DisclosureEvent ;
+    rdfs:range mb:Item .
+
+mb:governedByPolicy a owl:ObjectProperty ;
+    rdfs:domain mb:DisclosureEvent ;
+    rdfs:range mb:DisclosurePolicy .
+
+# ==============================================================================
+# Datatype Properties
+# ==============================================================================
+
+mb:title a owl:DatatypeProperty ; rdfs:domain mb:Item ; rdfs:range xsd:string .
+mb:content a owl:DatatypeProperty ; rdfs:domain mb:Item ; rdfs:range xsd:string .
+mb:status a owl:DatatypeProperty ; rdfs:domain mb:Item ; rdfs:range xsd:string .
+mb:priority a owl:DatatypeProperty ; rdfs:domain mb:Item ; rdfs:range xsd:integer .
+mb:estDurationMin a owl:DatatypeProperty ; rdfs:domain mb:Item ; rdfs:range xsd:integer .
+mb:actualDurationMin a owl:DatatypeProperty ; rdfs:domain mb:Item ; rdfs:range xsd:integer .
+mb:minEnergy a owl:DatatypeProperty ; rdfs:domain mb:Item ; rdfs:range xsd:integer .
+mb:preferredMood a owl:DatatypeProperty ; rdfs:domain mb:Item ; rdfs:range xsd:string .
+mb:targetCompletionRate a owl:DatatypeProperty ; rdfs:domain mb:Plan ; rdfs:range xsd:decimal .
+mb:gridCellId a owl:DatatypeProperty ; rdfs:range xsd:string .
+mb:plusCode a owl:DatatypeProperty ; rdfs:domain mb:Place ; rdfs:range xsd:string .
+mb:censusTlid a owl:DatatypeProperty ; rdfs:domain mb:Place ; rdfs:range xsd:string .
+mb:neverShareExact a owl:DatatypeProperty ; rdfs:domain mb:UserPlaceRole ; rdfs:range xsd:boolean .
+mb:moodLabel a owl:DatatypeProperty ; rdfs:domain mb:MoodEntry ; rdfs:range xsd:string .
+mb:intensity a owl:DatatypeProperty ; rdfs:domain mb:MoodEntry ; rdfs:range xsd:integer .
+mb:energyLevel a owl:DatatypeProperty ; rdfs:domain mb:MoodEntry ; rdfs:range xsd:integer .
+mb:focusLevel a owl:DatatypeProperty ; rdfs:domain mb:MoodEntry ; rdfs:range xsd:integer .
+mb:availableMinutes a owl:DatatypeProperty ; rdfs:domain mb:StateSnapshot ; rdfs:range xsd:integer .
+mb:granularityRank a owl:DatatypeProperty ; rdfs:domain mb:SpatialGranularity ; rdfs:range xsd:integer .
+mb:shareActivityInsteadOfLocation a owl:DatatypeProperty ; rdfs:domain mb:DisclosurePolicy ; rdfs:range xsd:boolean .
+mb:ttlMinutes a owl:DatatypeProperty ; rdfs:domain mb:DisclosurePolicy ; rdfs:range xsd:integer .
+mb:allowReshare a owl:DatatypeProperty ; rdfs:domain mb:DisclosurePolicy ; rdfs:range xsd:boolean .
