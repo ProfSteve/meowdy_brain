@@ -2,28 +2,241 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Meowdy Brain</title>
-  <style>
-    body { font-family: sans-serif; background: #fdf6e3; padding: 2em; }
-    h1 { color: #333; }
-    .tag-tree { margin-top: 2em; }
-  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
-<body>
-  <h1>Welcome to Meowdy Brain 🧠</h1>
-  <p>Your plaza-mapped dashboard for life, creativity, and civic delight.</p>
-
-  <div class="tag-tree">
-    <h2>Tag Tree (Coming Soon)</h2>
-    <p>Explore your concepts and push tags into your current context.</p>
+<body data-preview="{{ '1' if preview_mode else '0' }}" data-mood="neutral">
+  {% if preview_mode %}
+  <div class="preview-banner" role="status">
+    <div class="preview-banner__text">
+      <strong>Cloud Run Preview (Ephemeral SQLite)</strong>
+      <span>Edits reset on cold start or redeploy. For private persistent use, clone <a href="https://github.com/ProfSteve/meowdy_brain" target="_blank" rel="noopener">ProfSteve/meowdy_brain</a> locally.</span>
+    </div>
+    <div class="preview-banner__actions">
+      <a class="btn btn--ghost btn--sm" href="/api/export">Export JSON</a>
+      <button type="button" class="btn btn--amber btn--sm" id="btn-reset-demo">Reset Demo Data</button>
+    </div>
   </div>
+  {% endif %}
 
-  <div class="note-entry">
-    <h2>Add a Note</h2>
-    <form method="POST" action="/add-note">
-      <textarea name="note" rows="4" cols="50" placeholder="What's on your mind?"></textarea><br>
-      <input type="submit" value="Add Note">
-    </form>
-  </div>
+  <header class="topbar">
+    <div class="topbar__brand">
+      <div class="brand-mark" aria-hidden="true">MB</div>
+      <div>
+        <h1>Meowdy Brain</h1>
+        <p class="subtitle">Local-first PIM · Capture → Reflect → Context → Act</p>
+      </div>
+    </div>
+    <div class="topbar__stats" id="topbar-stats">
+      <span class="stat-pill"><strong id="stat-inbox">0</strong> Inbox</span>
+      <span class="stat-pill"><strong id="stat-eligible">0</strong> Ready</span>
+      <span class="stat-pill"><strong id="stat-completed">0</strong> Done</span>
+      {% if not preview_mode %}
+      <a class="btn btn--ghost btn--sm" href="/api/export">Export JSON</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Quick 1-Box Capture -->
+    <section class="card capture-card" aria-label="Quick capture">
+      <form id="capture-form" class="capture-form">
+        <div class="capture-input-wrap">
+          <textarea
+            id="capture-input"
+            rows="2"
+            placeholder="What's on your mind? Plain text saves as a note — or add optional shorthand like #topic:pim @grocery ~15m !2 +wf:errands"
+            required
+          ></textarea>
+          <button type="submit" class="btn btn--primary capture-submit">Capture</button>
+        </div>
+        <div class="capture-hints">
+          <span class="hint-label">Try:</span>
+          <button type="button" class="hint-chip" data-sample="Remember to ask Maya about asymmetric trust ties">Plain note</button>
+          <button type="button" class="hint-chip" data-sample="Pick up coffee beans @grocery ~15m !2 #topic:household +wf:errands">Errand shorthand</button>
+          <button type="button" class="hint-chip" data-sample="task: Outline privacy rubric @quiet_study ~45m !1 #topic:privacy #mood:focused +wf:week7">Focused task</button>
+        </div>
+      </form>
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- Mood & State (SIM) Bar -->
+    <section class="card sim-bar" aria-label="Current state">
+      <div class="sim-group">
+        <span class="sim-label">Mood</span>
+        <div class="chip-row" id="mood-chips">
+          <button type="button" class="mood-chip" data-mood="focused">Focused</button>
+          <button type="button" class="mood-chip" data-mood="joyful">Joyful</button>
+          <button type="button" class="mood-chip" data-mood="foggy">Foggy</button>
+          <button type="button" class="mood-chip" data-mood="zesty">Zesty</button>
+          <button type="button" class="mood-chip" data-mood="reflective">Reflective</button>
+        </div>
+      </div>
+
+      <div class="sim-group">
+        <label class="sim-label" for="sim-energy">Energy</label>
+        <select id="sim-energy" class="input-compact">
+          <option value="1">1 · Low</option>
+          <option value="2">2 · Light</option>
+          <option value="3" selected>3 · Steady</option>
+          <option value="4">4 · High</option>
+          <option value="5">5 · Peak</option>
+        </select>
+      </div>
+
+      <div class="sim-group">
+        <span class="sim-label">Time</span>
+        <div class="chip-row" id="time-chips">
+          <button type="button" class="time-chip" data-min="15">15m</button>
+          <button type="button" class="time-chip" data-min="30">30m</button>
+          <button type="button" class="time-chip" data-min="60">60m</button>
+          <button type="button" class="time-chip" data-min="90">90m</button>
+        </div>
+      </div>
+
+      <div class="sim-group">
+        <label class="sim-label" for="sim-role">Role</label>
+        <select id="sim-role" class="input-compact">
+          <option value="">Any role</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn btn--secondary btn--sm" id="btn-save-state">Update State</button>
+    </section>
+
+    <div class="workspace">
+      <!-- Left Sidebar: Search, Context Stack, Tag Tree -->
+      <aside class="sidebar">
+        <section class="card sidebar-card">
+          <h2>Search & Context Stack</h2>
+          <input type="search" id="search-input" class="input-full" placeholder="FTS5 search items…">
+
+          <div class="context-stack" id="context-stack">
+            <div class="context-stack__header">
+              <span class="micro-label">Active Context (AND)</span>
+              <button type="button" class="link-btn" id="btn-clear-stack" hidden>Clear</button>
+            </div>
+            <div id="context-pills" class="chip-row">
+              <span class="muted small">Click tags below to narrow Library & Act Now.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card sidebar-card">
+          <div class="card-head">
+            <h2>Tag Tree</h2>
+            <button type="button" class="link-btn" id="btn-toggle-tag-form">+ New Tag</button>
+          </div>
+
+          <form id="tag-form" class="tag-form" hidden>
+            <input type="text" id="new-tag-name" class="input-full" placeholder="tag name (e.g. campus)" required>
+            <select id="new-tag-facet" class="input-full">
+              <option value="topic">topic</option>
+              <option value="location_role">location_role</option>
+              <option value="task_class">task_class</option>
+              <option value="mood">mood</option>
+              <option value="workflow">workflow</option>
+              <option value="privacy_scope">privacy_scope</option>
+              <option value="civic">civic</option>
+            </select>
+            <select id="new-tag-parent" class="input-full">
+              <option value="">No parent (root)</option>
+            </select>
+            <button type="submit" class="btn btn--primary btn--sm">Add Tag</button>
+          </form>
+
+          <div id="tag-tree" class="tag-tree"></div>
+        </section>
+      </aside>
+
+      <!-- Main Tabs -->
+      <section class="main-col">
+        <nav class="tabs" role="tablist" aria-label="Workspace views">
+          <button type="button" class="tab is-active" data-tab="reflect" role="tab">
+            Reflect (Inbox) <span class="tab-badge" id="badge-inbox">0</span>
+          </button>
+          <button type="button" class="tab" data-tab="now" role="tab">
+            Act Now <span class="tab-badge" id="badge-eligible">0</span>
+          </button>
+          <button type="button" class="tab" data-tab="library" role="tab">
+            Library <span class="tab-badge" id="badge-total">0</span>
+          </button>
+          <button type="button" class="tab" data-tab="plans" role="tab">
+            Plans & Workflows
+          </button>
+        </nav>
+
+        <!-- Tab 1: Reflect (Inbox Triage) -->
+        <div class="tab-panel is-active" id="panel-reflect" role="tabpanel">
+          <div class="panel-intro">
+            <h2>Reflect & Triage Queue</h2>
+            <p class="muted">Promote quick captures into tasks or events, attach faceted tags, pick a workflow, or let things go cleanly.</p>
+          </div>
+          <div id="inbox-list" class="card-list"></div>
+        </div>
+
+        <!-- Tab 2: Act Now (SIM) -->
+        <div class="tab-panel" id="panel-now" role="tabpanel" hidden>
+          <div class="panel-intro">
+            <h2>Act Now (SIM Shortlist)</h2>
+            <p class="muted" id="now-state-summary">Eligible tasks ranked by mood, energy, available time, location role, and active corridor.</p>
+          </div>
+          <div id="now-list" class="card-list"></div>
+
+          <details class="blocked-details" id="blocked-details">
+            <summary>Blocked by Dependencies (<span id="blocked-count">0</span>)</summary>
+            <div id="blocked-list" class="card-list"></div>
+          </details>
+        </div>
+
+        <!-- Tab 3: Library (All Items) -->
+        <div class="tab-panel" id="panel-library" role="tabpanel" hidden>
+          <div class="library-toolbar">
+            <h2>Library</h2>
+            <div class="chip-row" id="type-filter-chips">
+              <button type="button" class="filter-chip is-active" data-type="">All</button>
+              <button type="button" class="filter-chip" data-type="note">Notes</button>
+              <button type="button" class="filter-chip" data-type="task">Tasks</button>
+              <button type="button" class="filter-chip" data-type="event">Events</button>
+            </div>
+          </div>
+          <div id="library-list" class="card-list"></div>
+        </div>
+
+        <!-- Tab 4: Plans & Workflows -->
+        <div class="tab-panel" id="panel-plans" role="tabpanel" hidden>
+          <div class="panel-intro">
+            <h2>Plans & Workflows</h2>
+            <p class="muted">Activity-level health metrics help you revise or pause plans before backlog guilt sets in.</p>
+          </div>
+          <div id="plans-grid" class="plans-grid"></div>
+
+          <div class="section-spacer">
+            <div class="card-head">
+              <h3>Workflow Templates</h3>
+            </div>
+            <div id="templates-list" class="card-list"></div>
+          </div>
+
+          <div class="section-spacer">
+            <h3>Active Workflows</h3>
+            <div id="workflows-list" class="card-list"></div>
+          </div>
+
+          <div class="section-spacer" id="corridor-signals-section">
+            <h3>Corridors & Cached Mobility Signals</h3>
+            <div id="signals-list" class="card-list"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>Meowdy Brain Phase 1 · Unified SQLite v1 Schema · Private by default</span>
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>
