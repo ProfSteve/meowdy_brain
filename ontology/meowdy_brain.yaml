@@ -1,0 +1,616 @@
+ontology:
+  id: meowdy_brain
+  title: "Meowdy Brain Unified Personal Information Management Ontology"
+  version: "1.0.0"
+  namespace: "https://meowdy.org/ontology/brain#"
+  preferred_prefix: mb
+  status: draft
+  license: "CC-BY-4.0"
+  created: "2026-12-28"
+  description: >
+    Formal semantic model unifying freeform personal knowledge capture (notes,
+    hierarchical typed tags, moods), Task Information Management (TIM), Location
+    Information Management (LIM) via TaskClass-to-LocationRole indirection,
+    State Information Management (SIM), and role-based Social/Location Privacy
+    for local-first personal planning and optional civic plaza collaboration.
+  sources:
+    - "Lackey, S. (2013). Integrating Place and Time with Tasks: Supporting the Student Commuter (PhD Dissertation, University at Albany, SUNY)."
+    - "SocialNetworkLocationPrivacy.md (Privacy taxonomy, asymmetric/symmetric social graphs, location services analysis)."
+    - "ProfSteve/meowdy_brain v0 prototype (notes, tags, moods, Tag Tree & context-push UI concepts)."
+    - "Meowdy platform ecosystem (meowdy_place 300m civic grid & ephemeral chat; meowdy_catalog GTFS/GBFS/Weather)."
+
+prefixes:
+  mb: "https://meowdy.org/ontology/brain#"
+  owl: "http://www.w3.org/2002/07/owl#"
+  rdf: "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+  rdfs: "http://www.w3.org/2000/01/rdf-schema#"
+  xsd: "http://www.w3.org/2001/XMLSchema#"
+  skos: "http://www.w3.org/2004/02/skos/core#"
+  time: "http://www.w3.org/2006/time#"
+  geo: "http://www.opengis.net/ont/geosparql#"
+  prov: "http://www.w3.org/ns/prov#"
+  foaf: "http://xmlns.com/foaf/0.1/"
+
+domains:
+  - code: kb
+    name: "Knowledge & Context"
+    description: "Unified personal information items, typed hierarchical Tag Tree, and active Context Stack."
+  - code: tim
+    name: "Task Information Management (TIM)"
+    description: "Activity/Action/Operational planning horizons, Plans, reusable WorkflowTemplates, WorkflowInstances, unified Tasks/Events, and DAG TaskDependencies."
+  - code: lim
+    name: "Location Information Management (LIM)"
+    description: "TaskClass-to-LocationRole capability layer decoupling work from physical coordinates, public Places, privacy-isolated UserPlaceRoles, Corridors, and cached MobilitySignals."
+  - code: sim
+    name: "State Information Management (SIM)"
+    description: "Runtime user state capturing coarse location/corridor, available time window, travel mode, MoodEntry (cognitive/emotional state), and EligibilityEvaluation."
+  - code: priv
+    name: "Social Trust & Privacy"
+    description: "Privacy domain taxonomy, location sensitivity tiers, ordered spatial granularity ladder, Contacts, Circles, relationship symmetry, and policy-gated DisclosureLenses."
+
+enumerations:
+  ItemType:
+    values: [note, task, event]
+    description: "Unified item archetype enabling progressive structuring from freeform capture to scheduled commitment."
+
+  ItemStatus:
+    values: [inbox, active, scheduled, in_progress, completed, deferred, abandoned]
+
+  ItemSource:
+    values: [manual, nlp_capture, calendar_sync, workflow_template]
+
+  TagFacet:
+    values: [topic, location_role, task_class, mood, workflow, privacy_scope, civic]
+    description: "Orthogonal classification axis allowing one Tag Tree to power browsing, TIM/LIM/SIM matching, and privacy scoping."
+
+  PlanningHorizon:
+    values: [Activity, Action, Operational]
+    description: "Three-tier planning model (Parrila & Dash 1996; Lackey 2013): Activity (goals/plans), Action (workflow sequencing & monitoring), Operational (real-time task execution)."
+
+  PlanStatus:
+    values: [active, paused, completed, abandoned]
+
+  WorkflowStatus:
+    values: [planned, active, completed, slipped, abandoned]
+
+  DependencyType:
+    values: [finish_to_start, start_to_start, soft_prefers]
+
+  TravelMode:
+    values: [walk, bike, scooter, transit, drive, carpool]
+
+  PrivacyDomain:
+    values: [physical, location, informational, organizational]
+    description: "Top-level privacy taxonomy from SocialNetworkLocationPrivacy.md."
+
+  LocationSensitivity:
+    values:
+      - name: home_private_permanent
+        permanence: permanent
+        exposure: private
+        description: "Residential anchor; never disclosed at exact precision to external audiences."
+      - name: work_semi_public_semi_permanent
+        permanence: semi_permanent
+        exposure: semi_public
+        description: "Workplace or campus anchor; may be exposed as a coarse role or schedule window to trusted circles."
+      - name: social_public_temporary
+        permanence: temporary
+        exposure: public
+        description: "Public venue or civic plaza visit; safe to project at role or 300m grid level when opted in."
+      - name: current_ephemeral
+        permanence: ephemeral
+        exposure: context_dependent
+        description: "Live user position or corridor; requires active opt-in and TTL expiration."
+
+  SpatialGranularity:
+    ordered: true
+    description: "Strictly ordered ladder from least revealing (0) to most revealing (4). DisclosurePolicy enforces min(requested, policy.max_spatial_granularity)."
+    levels:
+      - rank: 0
+        code: none
+        description: "No location attribute emitted (activity/intent only)."
+      - rank: 1
+        code: location_role
+        description: "Abstract capability role only (e.g., quiet_study, grocery)."
+      - rank: 2
+        code: corridor
+        description: "Time-bounded route abstraction between anchor roles (no exact origin/destination coordinates)."
+      - rank: 3
+        code: grid_cell_300m
+        description: "Coarse 300m x 300m civic grid cell (aligned with meowdy_place)."
+      - rank: 4
+        code: exact_coord
+        description: "Exact latitude/longitude or street address; self-only by default."
+
+  TrustTier:
+    values: [self, intimate, trusted, peer, civic_plaza]
+
+  RelationshipSymmetry:
+    values: [symmetric, asymmetric_following, asymmetric_follower]
+
+  TieDuration:
+    values: [ephemeral, short_term, long_term]
+
+  PriorKnowledge:
+    values: [none, minimal, established]
+
+  VisibilityScope:
+    values: [private, circle, plaza_ephemeral]
+
+  MobilitySignalSource:
+    values: [meowdy_catalog, meowdy_place, gbfs, gtfs, weather]
+
+classes:
+  # ── Knowledge & Context (kb) ───────────────────────────────────────────
+  Item:
+    domain: kb
+    abstract: true
+    label: "Item"
+    alignment: [prov:Entity]
+    description: "Abstract super-concept uniting freeform notes, actionable tasks, and scheduled events so entries can be captured once and progressively enriched."
+    attributes:
+      id: {type: integer, required: true}
+      item_type: {type: ItemType, required: true}
+      title: {type: string, required: false}
+      content: {type: string, required: true}
+      status: {type: ItemStatus, required: true, default: inbox}
+      priority: {type: integer, range: "1..5", default: 3}
+      min_energy: {type: integer, range: "1..5", required: false}
+      preferred_mood: {type: string, required: false}
+      privacy_domain: {type: PrivacyDomain, required: true, default: informational}
+      default_visibility: {type: VisibilityScope, required: true, default: private}
+      source: {type: ItemSource, required: true, default: manual}
+      created_at: {type: datetime, required: true}
+      updated_at: {type: datetime, required: true}
+      completed_at: {type: datetime, required: false}
+
+  Note:
+    domain: kb
+    subclass_of: Item
+    label: "Note"
+    description: "Freeform thought, observation, reflection, or reference capture with minimal required structure (item_type = note)."
+
+  Task:
+    domain: kb
+    subclass_of: Item
+    label: "Task"
+    description: "Unscheduled or flexibly windowed action item that may belong to a Workflow, require a TaskClass, and declare prior TaskDependencies (item_type = task)."
+
+  Event:
+    domain: kb
+    subclass_of: Item
+    label: "Event"
+    alignment: [time:ProperInterval]
+    description: "Time-anchored appointment or scheduled obligation defining fixed corridors between activities (item_type = event)."
+
+  Tag:
+    domain: kb
+    label: "Tag"
+    alignment: [skos:Concept]
+    description: "Typed, hierarchical label forming the Tag Tree used for browsing, context filtering, and faceted PIM/LIM/SIM queries."
+    attributes:
+      id: {type: integer, required: true}
+      name: {type: string, required: true}
+      facet: {type: TagFacet, required: true, default: topic}
+      description: {type: string, required: false}
+      color: {type: string, required: false}
+      is_shared: {type: boolean, required: true, default: false}
+
+  ContextStack:
+    domain: kb
+    label: "Context Stack"
+    description: "Transient ordered set of active tags pushed by the user (or inferred from StateSnapshot) evaluated using strict AND intersection."
+    attributes:
+      active_tags: {type: "list<Tag>", required: true}
+      intersection_mode: {type: string, const: all_required}
+
+  # ── Task Information Management (tim) ──────────────────────────────────
+  Plan:
+    domain: tim
+    label: "Plan"
+    description: "Activity-level long-horizon goal container (e.g., semester, quarter, project) aggregating Workflows and evaluated via completion-rate thresholds."
+    attributes:
+      id: {type: integer, required: true}
+      name: {type: string, required: true}
+      description: {type: string, required: false}
+      horizon_start: {type: date, required: false}
+      horizon_end: {type: date, required: false}
+      status: {type: PlanStatus, required: true, default: active}
+      target_completion_rate: {type: float, range: "0.0..1.0", default: 0.75}
+      review_cadence_days: {type: integer, default: 30}
+
+  WorkflowTemplate:
+    domain: tim
+    label: "Workflow Template"
+    description: "Reusable, place-agnostic blueprint encoding recurring task structures and dependencies without binding concrete dates or private locations."
+    attributes:
+      id: {type: integer, required: true}
+      name: {type: string, required: true}
+      description: {type: string, required: false}
+      recurrence_rule: {type: string, required: false}
+      is_shareable: {type: boolean, default: false}
+
+  WorkflowTemplateStep:
+    domain: tim
+    label: "Workflow Template Step"
+    description: "Abstract step node inside a WorkflowTemplate referencing a TaskClass and optional relative offset/predecessor step."
+    attributes:
+      id: {type: integer, required: true}
+      step_key: {type: string, required: true}
+      title: {type: string, required: true}
+      item_type: {type: ItemType, default: task}
+      est_duration_min: {type: integer, required: false}
+      dependency_type: {type: DependencyType, default: finish_to_start}
+
+  WorkflowInstance:
+    domain: tim
+    label: "Workflow Instance"
+    description: "Concrete short-horizon (typically weekly) sequence of related Tasks and Events culminating in an optional terminal Item, instantiated under a Plan."
+    attributes:
+      id: {type: integer, required: true}
+      name: {type: string, required: true}
+      description: {type: string, required: false}
+      start_date: {type: date, required: false}
+      end_date: {type: date, required: false}
+      status: {type: WorkflowStatus, required: true, default: active}
+
+  TaskDependency:
+    domain: tim
+    label: "Task Dependency"
+    description: "Directed edge within the task DAG expressing ordering constraints between a dependent Item and a prior Item."
+    attributes:
+      dependency_type: {type: DependencyType, required: true, default: finish_to_start}
+
+  TimeConstraint:
+    domain: tim
+    label: "Time Constraint"
+    alignment: [time:TemporalEntity]
+    description: "Temporal bounds attached to an Item distinguishing fixed appointments, flexible execution windows, deadlines, and estimated vs. actual durations."
+    attributes:
+      sched_start_at: {type: datetime, required: false}
+      sched_end_at: {type: datetime, required: false}
+      window_start_at: {type: datetime, required: false}
+      window_end_at: {type: datetime, required: false}
+      due_at: {type: datetime, required: false}
+      est_duration_min: {type: integer, required: false}
+      actual_duration_min: {type: integer, required: false}
+      recurrence_rule: {type: string, required: false}
+
+  PlanHealthMetric:
+    domain: tim
+    label: "Plan Health Metric"
+    description: "Computed rolling evaluation comparing workflow and task completion rates against a Plan's target threshold to trigger Activity-level review, revision, or graceful abandonment."
+    attributes:
+      completed_items: {type: integer, required: true}
+      total_items: {type: integer, required: true}
+      completion_rate: {type: float, range: "0.0..1.0", required: true}
+      target_completion_rate: {type: float, range: "0.0..1.0", required: true}
+      health_status: {type: string, enum: [on_track, at_risk, review_needed]}
+
+  # ── Location Information Management (lim) ──────────────────────────────
+  TaskClass:
+    domain: lim
+    label: "Task Class"
+    description: "Functional activity archetype (e.g., study, grocery, attend_class) translating between concrete Items and abstract LocationRoles."
+    attributes:
+      id: {type: integer, required: true}
+      code: {type: string, required: true, unique: true}
+      name: {type: string, required: true}
+      description: {type: string, required: false}
+      default_duration_min: {type: integer, required: false}
+      typical_energy: {type: integer, range: "1..5", required: false}
+
+  LocationRole:
+    domain: lim
+    label: "Location Role"
+    description: "Capability abstraction representing what a place enables (e.g., quiet_study, grocery, transit_hub, civic_plaza). Safe to share across users and communities."
+    attributes:
+      id: {type: integer, required: true}
+      code: {type: string, required: true, unique: true}
+      name: {type: string, required: true}
+      description: {type: string, required: false}
+      is_civic_shareable: {type: boolean, required: true, default: true}
+
+  Place:
+    domain: lim
+    label: "Public Place"
+    alignment: [geo:Feature]
+    description: "Strictly public or civic physical location (never a private residence). Aligned with meowdy_place grid cells/Plus Codes and meowdy_catalog external feeds."
+    attributes:
+      id: {type: integer, required: true}
+      name: {type: string, required: true}
+      address: {type: string, required: false}
+      city: {type: string, required: false}
+      state: {type: string, required: false}
+      postal_code: {type: string, required: false}
+      latitude: {type: float, required: false}
+      longitude: {type: float, required: false}
+      plus_code: {type: string, required: false}
+      grid_cell_id: {type: string, required: false}
+      census_tlid: {type: string, required: false}
+      catalog_source: {type: string, required: false}
+      external_ref: {type: string, required: false}
+      is_public: {type: boolean, const: true}
+
+  PlaceRoleBinding:
+    domain: lim
+    label: "Place-Role Binding"
+    description: "Many-to-many assignment expressing that a public Place can serve a given LocationRole (with provenance and confidence)."
+    attributes:
+      source: {type: string, required: true, default: manual}
+      confidence: {type: float, range: "0.0..1.0", default: 1.0}
+
+  UserPlaceRole:
+    domain: lim
+    label: "User Place Role"
+    description: "Privacy-isolated mapping of a LocationRole (e.g., home, work) to a user's personal address or shared building, tagged with a LocationSensitivity tier and never_share_exact guard."
+    attributes:
+      id: {type: integer, required: true}
+      alias_label: {type: string, required: true}
+      sensitivity_tier: {type: LocationSensitivity, required: true}
+      private_address: {type: string, required: false}
+      private_latitude: {type: float, required: false}
+      private_longitude: {type: float, required: false}
+      grid_cell_id: {type: string, required: false}
+      never_share_exact: {type: boolean, required: true, default: true}
+
+  Corridor:
+    domain: lim
+    label: "Corridor"
+    description: "Time-bounded travel path connecting two anchors (public Places or private UserPlaceRoles) represented as a sequence of coarse 300m grid cells for low-precision task bundling."
+    attributes:
+      id: {type: integer, required: true}
+      name: {type: string, required: true}
+      departure_at: {type: datetime, required: false}
+      arrival_at: {type: datetime, required: false}
+      travel_mode: {type: TravelMode, required: true, default: transit}
+      grid_cells_json: {type: json, required: false}
+      est_travel_min: {type: integer, required: false}
+      est_cost_cents: {type: integer, required: false}
+
+  MobilitySignal:
+    domain: lim
+    label: "Mobility Signal"
+    description: "Read-only cached snapshot of transit, micromobility (GBFS), weather, or civic grid context imported from meowdy_catalog or meowdy_place."
+    attributes:
+      id: {type: integer, required: true}
+      source_system: {type: MobilitySignalSource, required: true}
+      grid_cell_id: {type: string, required: false}
+      signal_type: {type: string, required: true}
+      payload_json: {type: json, required: true}
+      observed_at: {type: datetime, required: true}
+      expires_at: {type: datetime, required: false}
+
+  # ── State Information Management (sim) ─────────────────────────────────
+  MoodEntry:
+    domain: sim
+    label: "Mood Entry"
+    description: "Cognitive and emotional state observation extending physical SIM with human readiness dimensions (intensity, energy, focus)."
+    attributes:
+      id: {type: integer, required: true}
+      mood: {type: string, required: true}
+      intensity: {type: integer, range: "1..10", default: 5}
+      energy_level: {type: integer, range: "1..5", required: false}
+      focus_level: {type: integer, range: "1..5", required: false}
+      notes: {type: string, required: false}
+      timestamp: {type: datetime, required: true}
+
+  StateSnapshot:
+    domain: sim
+    label: "State Snapshot"
+    description: "Point-in-time capture of the user's operational context: coarse location/corridor, available minutes, travel mode, mood, and active context tags."
+    attributes:
+      id: {type: integer, required: true}
+      captured_at: {type: datetime, required: true}
+      current_grid_cell_id: {type: string, required: false}
+      available_minutes: {type: integer, required: false}
+      travel_mode: {type: TravelMode, required: false}
+      active_tag_ids_json: {type: json, required: false}
+      notes: {type: string, required: false}
+
+  EligibilityEvaluation:
+    domain: sim
+    label: "Eligibility Evaluation"
+    description: "Derived runtime judgment scoring whether a Task is actionable now by combining TIM dependency readiness, time budget fit, LIM role/corridor match, and SIM energy/mood fit."
+    attributes:
+      dependencies_satisfied: {type: boolean, required: true}
+      fits_time_budget: {type: boolean, required: true}
+      matches_location_role: {type: boolean, required: true}
+      matches_corridor: {type: boolean, required: true}
+      matches_energy_mood: {type: boolean, required: true}
+      suitability_score: {type: float, range: "0.0..5.0", required: false}
+
+  # ── Social Trust & Privacy (priv) ──────────────────────────────────────
+  Contact:
+    domain: priv
+    label: "Contact"
+    alignment: [foaf:Person]
+    description: "External peer or collaborator modeled with relationship symmetry, duration, and prior knowledge metadata."
+    attributes:
+      id: {type: integer, required: true}
+      display_name: {type: string, required: true}
+      handle: {type: string, required: false}
+      relationship_symmetry: {type: RelationshipSymmetry, required: true, default: symmetric}
+      tie_duration: {type: TieDuration, required: true, default: short_term}
+      prior_knowledge: {type: PriorKnowledge, required: true, default: minimal}
+
+  Circle:
+    domain: priv
+    label: "Circle"
+    alignment: [foaf:Group]
+    description: "Multi-membership audience set bounding trust tiers and default spatial disclosure caps."
+    attributes:
+      id: {type: integer, required: true}
+      name: {type: string, required: true}
+      description: {type: string, required: false}
+      trust_tier: {type: TrustTier, required: true}
+      default_max_granularity: {type: SpatialGranularity, required: true, default: location_role}
+
+  DisclosurePolicy:
+    domain: priv
+    label: "Disclosure Policy"
+    description: "Explicit rule governing what privacy domain, maximum spatial granularity, activity projection, TTL, and reshare warning apply when sharing to a Circle or civic channel."
+    attributes:
+      id: {type: integer, required: true}
+      name: {type: string, required: true}
+      privacy_domain: {type: PrivacyDomain, required: true}
+      max_spatial_granularity: {type: SpatialGranularity, required: true, default: location_role}
+      share_activity_instead_of_location: {type: boolean, required: true, default: true}
+      ttl_minutes: {type: integer, required: false}
+      allow_reshare: {type: boolean, required: true, default: false}
+      enabled: {type: boolean, required: true, default: true}
+
+  DisclosureEvent:
+    domain: priv
+    label: "Disclosure Event"
+    alignment: [prov:Activity]
+    description: "Immutable audit record of any outbound projection (e.g., to a collaborator or meowdy_place ephemeral channel), including TTL expiry and revocation timestamp."
+    attributes:
+      id: {type: integer, required: true}
+      target_channel: {type: string, required: true}
+      emitted_granularity: {type: SpatialGranularity, required: true}
+      emitted_payload_summary: {type: string, required: false}
+      emitted_at: {type: datetime, required: true}
+      expires_at: {type: datetime, required: false}
+      revoked_at: {type: datetime, required: false}
+
+object_properties:
+  - name: hasTag
+    domain: Item
+    range: Tag
+    cardinality: "0..*"
+    inverse: tagsItem
+    description: "Assigns a typed Tag to an Item (with optional confidence and provenance)."
+
+  - name: broaderTag
+    domain: Tag
+    range: Tag
+    cardinality: "0..1"
+    inverse: narrowerTag
+    alignment: skos:broader
+    description: "Self-referential hierarchy forming the Meowdy Brain Tag Tree."
+
+  - name: hasWorkflow
+    domain: Plan
+    range: WorkflowInstance
+    cardinality: "0..*"
+    inverse: belongsToPlan
+
+  - name: instantiatedFrom
+    domain: WorkflowInstance
+    range: WorkflowTemplate
+    cardinality: "0..1"
+
+  - name: containsItem
+    domain: WorkflowInstance
+    range: Item
+    cardinality: "0..*"
+    inverse: partOfWorkflow
+
+  - name: hasTerminalItem
+    domain: WorkflowInstance
+    range: Item
+    cardinality: "0..1"
+    description: "Identifies the terminal milestone task of a weekly workflow (Lackey 2013)."
+
+  - name: dependsOn
+    domain: Item
+    range: Item
+    cardinality: "0..*"
+    inverse: enablesItem
+    description: "DAG edge realized via TaskDependency; item is blocked on finish_to_start priors until completed."
+
+  - name: hasTaskClass
+    domain: Item
+    range: TaskClass
+    cardinality: "0..1"
+
+  - name: requiresRole
+    domain: TaskClass
+    range: LocationRole
+    cardinality: "0..*"
+    description: "Weighted capability mapping (suitability_score 1..5) decoupling tasks from addresses."
+
+  - name: fulfilledByPlace
+    domain: LocationRole
+    range: Place
+    cardinality: "0..*"
+    inverse: servesRole
+    description: "Public/civic Places capable of fulfilling this LocationRole."
+
+  - name: fulfilledByUserPlace
+    domain: LocationRole
+    range: UserPlaceRole
+    cardinality: "0..*"
+    description: "Private personal anchor fulfilling this LocationRole (strictly isolated from public Places)."
+
+  - name: referencesSharedBuilding
+    domain: UserPlaceRole
+    range: Place
+    cardinality: "0..1"
+    description: "Optional link to a shared public building (e.g., apartment complex, campus) while keeping the personal role private."
+
+  - name: hasAnchorOrigin
+    domain: Corridor
+    range: "Place | UserPlaceRole"
+    cardinality: "0..1"
+
+  - name: hasAnchorDestination
+    domain: Corridor
+    range: "Place | UserPlaceRole"
+    cardinality: "0..1"
+
+  - name: currentRole
+    domain: StateSnapshot
+    range: LocationRole
+    cardinality: "0..1"
+
+  - name: activeCorridor
+    domain: StateSnapshot
+    range: Corridor
+    cardinality: "0..1"
+
+  - name: hasMood
+    domain: StateSnapshot
+    range: MoodEntry
+    cardinality: "0..1"
+
+  - name: memberOfCircle
+    domain: Contact
+    range: Circle
+    cardinality: "0..*"
+    inverse: hasMember
+    description: "Multi-membership association mirroring Facebook-style friend lists/circles."
+
+  - name: governsCircle
+    domain: DisclosurePolicy
+    range: Circle
+    cardinality: "1..1"
+
+  - name: disclosesItem
+    domain: DisclosureEvent
+    range: Item
+    cardinality: "0..1"
+
+  - name: governedByPolicy
+    domain: DisclosureEvent
+    range: DisclosurePolicy
+    cardinality: "1..1"
+
+invariants:
+  - id: INV-TIM-01
+    rule: "TaskDependency graph MUST be a Directed Acyclic Graph (DAG): no self-loops (item_id != prior_item_id) and no directed cycles."
+  - id: INV-TIM-02
+    rule: "An Item is eligible for operational execution under finish_to_start only when all prior finish_to_start Items have status = completed."
+  - id: INV-LIM-01
+    rule: "The public Place entity MUST contain only public/civic locations (is_public = true). Personal residences and private routines MUST be stored solely in UserPlaceRole."
+  - id: INV-LIM-02
+    rule: "Task-to-location resolution MUST traverse TaskClass -> LocationRole rather than hardcoding latitude/longitude directly on Tasks."
+  - id: INV-PRIV-01
+    rule: "Private coordinates (UserPlaceRole.private_latitude / private_longitude) MUST NEVER be emitted in any external disclosure when never_share_exact = true (default) or when DisclosurePolicy.max_spatial_granularity < exact_coord."
+  - id: INV-PRIV-02
+    rule: "Every outbound share MUST evaluate a DisclosurePolicy, record an auditable DisclosureEvent, and default to activity-over-location projection (share_activity_instead_of_location = true)."
+  - id: INV-PRIV-03
+    rule: "Civic plaza shares targeting meowdy_place MUST NOT exceed grid_cell_300m granularity and MUST carry a finite TTL (default 15 minutes)."
+  - id: INV-SIM-01
+    rule: "ContextStack filtering uses strict AND intersection (HAVING COUNT(DISTINCT tag) = N), preserving v0 meowdy_brain tag-combo semantics."

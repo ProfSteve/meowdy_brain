@@ -1,0 +1,82 @@
+site_name: Meowdy Brain
+site_description: Ontology, unified data model, architecture, and user guide for a local-first, privacy-aware Personal Information Management system.
+repo_name: ProfSteve/meowdy_brain
+repo_url: https://github.com/ProfSteve/meowdy_brain
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Home: index.md
+  - User Guide:
+      - user-guide/index.md
+      - Getting Started: user-guide/getting-started.md
+      - Daily Workflow: user-guide/daily-workflow.md
+      - Tags & Context Stack: user-guide/tags-and-context.md
+      - Plans & Workflows: user-guide/plans-and-workflows.md
+      - Privacy & Civic Plaza: user-guide/privacy-and-plaza.md
+  - Ontology:
+      - ontology/index.md
+      - Core Concepts: ontology/core-concepts.md
+      - Location Roles & Privacy: ontology/location-roles-and-privacy.md
+  - Data Model:
+      - data-model/index.md
+      - Table Reference: data-model/table-reference.md
+      - Views & Operators: data-model/views-and-operators.md
+  - Architecture:
+      - architecture/index.md
+      - Core Subsystems: architecture/subsystems.md
+      - Processing Lifecycle: architecture/processing-lifecycle.md
+      - Prototype Audit & Migration: architecture/prototype-migration.md
+  - ADRs:
+      - adr/index.md
+      - "ADR-001: Unified Item & Local SQLite": adr/001-unified-item-and-local-sqlite.md
+      - "ADR-002: Role-Based Location Indirection": adr/002-role-based-location-indirection.md
+      - "ADR-003: Privacy-Separated Places & Disclosure": adr/003-privacy-separated-places-and-disclosure.md
+      - "ADR-004: Backend Stack Consolidation": adr/004-backend-stack-consolidation.md
+      - "ADR-005: Typed Hierarchical Tags": adr/005-typed-hierarchical-tags.md
+  - Reference:
+      - Research Foundations: reference/research-foundations.md
+      - Glossary: reference/glossary.md
