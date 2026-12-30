@@ -68,3 +68,4 @@ flowchart TB
 - [Core Subsystems](subsystems.md) — Responsibilities and contracts for each module.
 - [Processing Lifecycle](processing-lifecycle.md) — Sequence diagrams for key end-to-end flows.
 - [Prototype Audit & Migration](prototype-migration.md) — Accurate audit of v0 `main` (`6420989`) and phased roadmap.
+- [Meowdy Workbench Compatibility](workbench-compatibility.md) — Requirements and `workbench.example.json` for running the app and docs via `mwb`.

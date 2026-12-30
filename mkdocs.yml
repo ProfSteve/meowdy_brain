@@ -70,6 +70,7 @@ nav:
       - Core Subsystems: architecture/subsystems.md
       - Processing Lifecycle: architecture/processing-lifecycle.md
       - Prototype Audit & Migration: architecture/prototype-migration.md
+      - Meowdy Workbench Compatibility: architecture/workbench-compatibility.md
   - ADRs:
       - adr/index.md
       - "ADR-001: Unified Item & Local SQLite": adr/001-unified-item-and-local-sqlite.md
