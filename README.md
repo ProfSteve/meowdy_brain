@@ -47,7 +47,20 @@ python3 scripts/migrate_v0_to_v1.py --source data/legacy_v0.db --target data/meo
 | **Example Seed Data** | [`schema/seed_example.sql`](schema/seed_example.sql) | End-to-end sample scenario (commuter student week, corridor errands, privacy-separated Home/Work, civic plaza check-in). |
 | **Tests** | [`tests/test_app.py`](tests/test_app.py) | Automated `pytest` suite covering parser, API, DAG cycle check, SIM ranking, and v0→v1 migration. |
 | **MkDocs Wiki** | [`mkdocs.yml`](mkdocs.yml) & [`docs/`](docs/) | Complete user guide, ontology reference, data model reference, architecture diagrams, ADRs, and research traceability. |
+| **Workbench Config** | [`workbench.example.json`](workbench.example.json) & [`AGENTS.md`](AGENTS.md) | Example Meowdy Workbench (`mwb`) service manifest and contributor/agent compatibility rules. |
 | **Legacy Prototype (v0)** | `index.php`, `schema.sql`, `modules/`, `api/` | Existing lightweight PHP + SQLite prototype (preserved untouched). |
+
+## Meowdy Workbench (`mwb`) Compatibility
+
+This repo is configured to run cleanly under Meowdy Workbench (`mwb`):
+
+- Honor `$PORT` (or `--port`) and bind `0.0.0.0` instead of hardcoding `:8000` or `127.0.0.1` (`Procfile` keeps `-b :8080` for Cloud Run's no-build runner).
+- Keep dependencies in a project-local `.venv` via an idempotent, non-interactive setup command (`python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-docs.txt`).
+- Run servers in the foreground with unbuffered stdout/stderr logging and clean `SIGTERM` shutdown.
+- Resolve `data/meowdybrain.db`, `.env`, `templates/`, `static/`, and `schema/` relative to the repo root, and keep startup/DB initialization idempotent.
+- Keep `mkdocs.yml` port-agnostic (no hardcoded `dev_addr` or absolute `localhost` `site_url`).
+
+See [`workbench.example.json`](workbench.example.json) and [`docs/architecture/workbench-compatibility.md`](docs/architecture/workbench-compatibility.md) for full details.
 
 ## Ecosystem Context
 

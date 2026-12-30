@@ -9,5 +9,19 @@ from meowdy_brain import create_app
 app = create_app()
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", "8080"))
-    app.run(host="0.0.0.0", port=port, debug=os.environ.get("FLASK_DEBUG") == "1")
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run the Meowdy Brain Phase 1 web server.")
+    parser.add_argument(
+        "--host",
+        default="0.0.0.0",
+        help="Interface to bind (default: 0.0.0.0).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=int(os.environ.get("PORT", "8080")),
+        help="Port to listen on (default: $PORT or 8080).",
+    )
+    args = parser.parse_args()
+    app.run(host=args.host, port=args.port, debug=os.environ.get("FLASK_DEBUG") == "1")
